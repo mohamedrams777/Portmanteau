@@ -1,28 +1,49 @@
-# Portmanteau — "where Brand meet Creators"
+# Portmanteau
 
-A professional social networking and brand collaboration platform built on the **MEAN stack** (**MongoDB**, **Express.js**, **Angular**, **Node.js**) with **Socket.IO**, **Tailwind CSS**, **Angular Material**, and **OpenAPI/Swagger**.
+> **"where Brand meet Creators"**
 
-## Core Capabilities
+## About Portmanteau
 
-- **Role-Based Ecosystem**: Dedicated registration, authentication, JWT + RBAC protection, and tailored dashboards for **Organizations**, **Influencers**, **Freelancers**, and **Administrators**.
-- **Professional Social Feed**: Instagram + LinkedIn inspired feed supporting text, image, video, product promotion, campaign announcement, and portfolio showcase posts, filtered by `Organizations`, `Influencers`, `Freelancers`, `Campaigns & Opportunities`, and `Following`.
-- **Brand Ambassador & Collaborator System**: Complete application and recruitment lifecycle (`Pending` -> `Under Review` -> `Shortlisted` -> `Accepted` / `Collaboration Active` -> `Completed`) with automatic private collaboration room provisioning.
-- **Multi-Factor Recommendation Engine**: Matches creators and campaigns using niche/category fit, skills, platform compatibility, engagement quality, experience, and budget alignment (never ranked solely on follower counts).
-- **Social Media Integrations**: Supports YouTube, Instagram, and Reddit links with official API sync when credentials are configured in `.env`. Never fabricates analytics; development sample data is explicitly tagged `Demo Sample`.
-- **Real-Time Messaging & Notifications**: Socket.IO powered private 1-on-1 and collaboration chat rooms with media/document attachments, typing indicators, read receipts, and real-time notifications.
-- **Admin Console**: User suspension, organization verification, post moderation, report handling, and category management.
+**Portmanteau** is a modern professional social networking and brand collaboration platform designed to bridge the gap between ambitious organizations and talented creators. Combining the visual storytelling of a social feed with the structure of a professional portfolio and campaign marketplace, Portmanteau gives brands, influencers, and creative freelancers one unified space to discover each other, showcase their work, and build lasting partnerships.
 
-## Quick Start (Local Development)
+Whether you are a business launching a new product campaign, a content creator looking to represent brands you genuinely believe in, or a freelance specialist (video editor, designer, copywriter, strategist) seeking creative projects, Portmanteau brings every stage of collaboration—from discovery to private workspace messaging—into a single seamless experience.
+
+---
+
+## Our Ideology
+
+1. **Authentic Partnerships Over Transactional Ads**
+   Great brand storytelling happens when creators and organizations share genuine alignment. Portmanteau is built to foster long-term **Brand Ambassador** relationships as well as focused **Brand Collaborator** projects.
+2. **Relevance & Craft Over Vanity Metrics**
+   Talent is more than a follower count. Our discovery and recommendation experience values niche expertise, engagement quality, creative portfolio, and proven collaboration outcomes.
+3. **Transparency & Trust**
+   We believe in honest representation. Connected social channels rely on official integrations rather than fabricated statistics, so brands and creators can collaborate with confidence.
+4. **One Unified Creative Ecosystem**
+   Instead of juggling scattered DMs, spreadsheets, and job boards, Portmanteau unifies social discovery, digital resumes, sample ad reels, campaign applications, and real-time collaboration rooms in one place.
+
+---
+
+## Key Features
+
+- **Tailored Experiences by Role:** Dedicated workspaces and dashboards for **Organizations**, **Influencers**, and **Freelancers**.
+- **Social Networking Feed:** Share product launches, campaign announcements, creative reels, and portfolio showcases across dedicated feed categories (`Organizations`, `Influencers`, `Freelancers`, `Campaigns & Opportunities`, and `Following`).
+- **Creator & Brand Profiles:** Digital resumes, sample advertisement videos, product catalogs, and verified social channel links (`YouTube`, `Instagram`, `Reddit`).
+- **Campaigns & Applications:** Publish Brand Ambassador or Brand Collaborator opportunities, submit proposals with sample videos and portfolios, and track every stage from application to active collaboration.
+- **Real-Time Collaboration Rooms:** Instant one-on-one and campaign-specific messaging with file/media attachments and live notifications.
+
+---
+
+## Quick Start
 
 ### 1. Backend
 ```bash
 cd backend
 npm install
-npm run dev
+npm start
 ```
-- API runs at `http://localhost:5000/api`
-- Swagger UI at `http://localhost:5000/api-docs`
-- Automated integration tests: `npm test`
+- API: `http://localhost:5000/api`
+- API Documentation: `http://localhost:5000/api-docs`
+- Integration Tests: `npm test`
 
 ### 2. Frontend
 ```bash
@@ -30,16 +51,9 @@ cd frontend
 npm install
 npm start
 ```
-- Angular app runs at `http://localhost:4200` (proxied to `:5000`)
+- Web App: `http://localhost:4200`
 
 ### 3. Docker Compose
 ```bash
 docker compose up --build
 ```
-
-## Development Demo Accounts (Password: `Password123!`)
-- **Organization**: `brand@luminaaudio.dev`
-- **Influencer**: `maya@creatorstudio.dev`
-- **Freelancer**: `alex@motioncraft.dev`
-- **Admin**: `admin@adbridge.dev`
-
