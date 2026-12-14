@@ -1,32 +1,27 @@
-const fs = require('node:fs');
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 const mongoose = require('mongoose');
-const { MongoMemoryServer } = require('mongodb-memory-server');
 
 process.env.NODE_ENV = 'test';
 
 const app = require('../app');
 const { seedDevelopmentData } = require('../services/seedService');
 
-let mongod;
+const TEST_MONGO_URI = process.env.TEST_MONGO_URI || 'mongodb://127.0.0.1:27017/adbridge_test';
 
 describe('AdBridge MEAN API End-to-End Integration Tests', () => {
   before(async () => {
-    const systemMongod = 'C:\\Program Files\\MongoDB\\Server\\8.2\\bin\\mongod.exe';
-    const opts = { instance: { launchTimeout: 30000 } };
-    if (fs.existsSync(systemMongod)) {
-      opts.binary = { systemBinary: systemMongod };
-    }
-    mongod = await MongoMemoryServer.create(opts);
-    await mongoose.connect(mongod.getUri());
+    await mongoose.connect(TEST_MONGO_URI, { serverSelectionTimeoutMS: 8000 });
+    await mongoose.connection.dropDatabase();
     await seedDevelopmentData();
   });
 
   after(async () => {
-    await mongoose.disconnect();
-    if (mongod) await mongod.stop();
+    if (mongoose.connection.readyState === 1) {
+      await mongoose.connection.dropDatabase();
+      await mongoose.disconnect();
+    }
   });
 
   it('GET /api/health returns healthy status', async () => {
