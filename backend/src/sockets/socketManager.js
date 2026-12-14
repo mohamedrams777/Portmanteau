@@ -10,7 +10,7 @@ const onlineUsers = new Map();
 function initSocket(httpServer) {
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: [env.clientUrl, 'http://localhost:4200', 'http://localhost:80'],
+      origin: [env.clientUrl, 'https://portmanteau-tego.vercel.app', 'http://localhost:4200', 'http://localhost:80'],
       methods: ['GET', 'POST'],
       credentials: true
     }
