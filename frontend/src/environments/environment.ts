@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiUrl: '/api',
-  socketUrl: ''
+  apiUrl: 'https://portmanteau-1.onrender.com/api',
+  socketUrl: 'https://portmanteau-1.onrender.com'
 };
 
