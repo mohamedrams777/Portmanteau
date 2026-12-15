@@ -63,4 +63,20 @@ class PortmanteauModelsTest {
     assertEquals("Maya Lin", parsed.user?.fullName)
     assertEquals(12, parsed.user?.followersCount)
   }
+
+  @Test
+  fun tokenActionResponse_parsesEmailSentAndPreview() {
+    val raw = """
+      {
+        "success": true,
+        "emailSent": true,
+        "message": "Password reset instructions have been sent to your email."
+      }
+    """.trimIndent()
+    val parsed = NetworkModule.json.decodeFromString(TokenActionResponse.serializer(), raw)
+    assertTrue(parsed.success)
+    assertTrue(parsed.emailSent)
+    assertEquals("Password reset instructions have been sent to your email.", parsed.message)
+    assertEquals(null, parsed.resetTokenPreview)
+  }
 }

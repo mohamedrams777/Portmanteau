@@ -185,5 +185,46 @@ describe('AdBridge MEAN API End-to-End Integration Tests', () => {
     assert.equal(res.body.data.dataSource, 'user_declared');
     assert.equal(res.body.data.metrics.followersOrSubscribers, null);
   });
+
+  it('supports forgot-password and reset-password flow end-to-end', async () => {
+    const reg = await request(app).post('/api/auth/register').send({
+      email: 'reset.user@gmail.com',
+      password: 'OldPassword123!',
+      fullName: 'Reset User',
+      role: 'influencer'
+    });
+    assert.equal(reg.status, 201);
+
+    const forgotRes = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'reset.user@gmail.com' });
+    assert.equal(forgotRes.status, 200);
+    assert.equal(forgotRes.body.success, true);
+    assert.ok(forgotRes.body.resetTokenPreview);
+
+    const invalidReset = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: 'wrong-token', password: 'NewPassword123!' });
+    assert.equal(invalidReset.status, 400);
+
+    const resetRes = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: ` ${forgotRes.body.resetTokenPreview} `, password: 'NewPassword123!' });
+    assert.equal(resetRes.status, 200);
+    assert.equal(resetRes.body.success, true);
+
+    const oldLogin = await request(app).post('/api/auth/login').send({
+      email: 'reset.user@gmail.com',
+      password: 'OldPassword123!'
+    });
+    assert.equal(oldLogin.status, 401);
+
+    const newLogin = await request(app).post('/api/auth/login').send({
+      email: 'reset.user@gmail.com',
+      password: 'NewPassword123!'
+    });
+    assert.equal(newLogin.status, 200);
+    assert.ok(newLogin.body.token);
+  });
 });
 

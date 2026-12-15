@@ -5,6 +5,14 @@ const CreatorProfile = require('../models/CreatorProfile');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { signToken } = require('../utils/jwt');
+const env = require('../config/env');
+const emailService = require('../services/emailService');
+
+function getEmailLookupCandidates(req) {
+  const normalized = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const raw = typeof req.rawEmail === 'string' ? req.rawEmail.trim().toLowerCase() : '';
+  return Array.from(new Set([normalized, raw].filter(Boolean)));
+}
 
 async function buildAuthUserPayload(user) {
   let profile = null;
@@ -80,18 +88,32 @@ exports.register = asyncHandler(async (req, res) => {
   const token = signToken({ id: user._id, role: user.role });
   const userPayload = await buildAuthUserPayload(user);
 
+  const emailConfigured = emailService.isEmailConfigured();
+  if (emailConfigured) {
+    emailService
+      .sendVerificationEmail({
+        to: user.email,
+        fullName: user.fullName,
+        verificationToken: emailVerificationToken
+      })
+      .catch((err) => console.warn('Verification email failed:', err.message));
+  }
+
   res.status(201).json({
     success: true,
     message: 'Account registered successfully.',
     token,
     user: userPayload,
-    emailVerificationPreviewToken: emailVerificationToken
+    ...(env.nodeEnv !== 'production' || !emailConfigured
+      ? { emailVerificationPreviewToken: emailVerificationToken }
+      : {})
   });
 });
 
 exports.login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
-  const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+  const { password } = req.body;
+  const emailCandidates = getEmailLookupCandidates(req);
+  const user = await User.findOne({ email: { $in: emailCandidates } }).select('+password');
   if (!user || !(await user.comparePassword(password))) {
     throw new ApiError(401, 'Invalid email or password.');
   }
@@ -153,21 +175,41 @@ exports.resendVerification = asyncHandler(async (req, res) => {
   req.user.emailVerificationToken = token;
   await req.user.save();
 
+  const emailConfigured = emailService.isEmailConfigured();
+  let emailSent = false;
+  if (emailConfigured) {
+    try {
+      const result = await emailService.sendVerificationEmail({
+        to: req.user.email,
+        fullName: req.user.fullName,
+        verificationToken: token
+      });
+      emailSent = Boolean(result?.sent);
+    } catch (err) {
+      throw new ApiError(502, 'Unable to send verification email right now. Please try again later.');
+    }
+  }
+
   res.json({
     success: true,
-    message: 'Verification token generated.',
-    emailVerificationPreviewToken: token
+    emailSent,
+    message: emailSent ? 'Verification email sent.' : 'Verification token generated.',
+    ...(env.nodeEnv !== 'production' || !emailSent ? { emailVerificationPreviewToken: token } : {})
   });
 });
 
 exports.forgotPassword = asyncHandler(async (req, res) => {
-  const { email } = req.body;
-  const user = await User.findOne({ email: email.toLowerCase() });
+  const emailCandidates = getEmailLookupCandidates(req);
+  const user = await User.findOne({ email: { $in: emailCandidates } });
+  const emailConfigured = emailService.isEmailConfigured();
 
   if (!user) {
     return res.json({
       success: true,
-      message: 'If an account matches that email, a password reset token has been generated.'
+      emailSent: emailConfigured,
+      message: emailConfigured
+        ? 'If an account matches that email, a password reset email has been sent.'
+        : 'If an account matches that email, a password reset token has been generated.'
     });
   }
 
@@ -176,15 +218,36 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
   user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000);
   await user.save();
 
+  let emailSent = false;
+  if (emailConfigured) {
+    try {
+      const result = await emailService.sendPasswordResetEmail({
+        to: user.email,
+        fullName: user.fullName,
+        resetToken
+      });
+      emailSent = Boolean(result?.sent);
+    } catch (err) {
+      user.passwordResetToken = undefined;
+      user.passwordResetExpires = undefined;
+      await user.save();
+      throw new ApiError(502, 'Unable to send password reset email right now. Please try again later.');
+    }
+  }
+
   res.json({
     success: true,
-    message: 'Password reset instructions generated.',
-    resetTokenPreview: resetToken
+    emailSent,
+    message: emailSent
+      ? 'Password reset instructions have been sent to your email.'
+      : 'Password reset instructions generated.',
+    ...(env.nodeEnv !== 'production' || !emailSent ? { resetTokenPreview: resetToken } : {})
   });
 });
 
 exports.resetPassword = asyncHandler(async (req, res) => {
-  const { token, password } = req.body;
+  const { password } = req.body;
+  const token = typeof req.body.token === 'string' ? req.body.token.trim() : '';
   const user = await User.findOne({
     passwordResetToken: token,
     passwordResetExpires: { $gt: new Date() }

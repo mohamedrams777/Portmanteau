@@ -11,17 +11,26 @@ const registerValidator = [
     .withMessage('Role must be organization, influencer, or freelancer')
 ];
 
+const captureRawEmail = (req, res, next) => {
+  if (typeof req.body?.email === 'string') {
+    req.rawEmail = req.body.email.trim().toLowerCase();
+  }
+  next();
+};
+
 const loginValidator = [
+  captureRawEmail,
   body('email').isEmail().withMessage('Valid email is required').normalizeEmail(),
   body('password').notEmpty().withMessage('Password is required')
 ];
 
 const forgotPasswordValidator = [
+  captureRawEmail,
   body('email').isEmail().withMessage('Valid email is required').normalizeEmail()
 ];
 
 const resetPasswordValidator = [
-  body('token').notEmpty().withMessage('Reset token is required'),
+  body('token').trim().notEmpty().withMessage('Reset token is required'),
   body('password')
     .isLength({ min: 6 })
     .withMessage('New password must be at least 6 characters long')

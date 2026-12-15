@@ -43,7 +43,7 @@ fun LoginScreen(
   container: AppContainer,
   onLoginSuccess: () -> Unit,
   onNavigateRegister: () -> Unit,
-  onNavigateForgotPassword: () -> Unit,
+  onNavigateForgotPassword: (String) -> Unit,
   onShowMessage: (String) -> Unit
 ) {
   val scope = rememberCoroutineScope()
@@ -159,7 +159,7 @@ fun LoginScreen(
         )
 
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-          TextButton(onClick = onNavigateForgotPassword) {
+          TextButton(onClick = { onNavigateForgotPassword(email.trim()) }) {
             Text("Forgot password?", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
           }
         }
@@ -501,17 +501,21 @@ fun RegisterScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForgotPasswordScreen(
+  initialEmail: String = "",
   container: AppContainer,
   onBack: () -> Unit,
   onShowMessage: (String) -> Unit
 ) {
   val scope = rememberCoroutineScope()
-  var email by remember { mutableStateOf("") }
+  var email by remember { mutableStateOf(initialEmail) }
   var tokenInput by remember { mutableStateOf("") }
   var newPassword by remember { mutableStateOf("") }
+  var showPassword by remember { mutableStateOf(false) }
   var previewToken by remember { mutableStateOf("") }
   var stepTwo by remember { mutableStateOf(false) }
   var loading by remember { mutableStateOf(false) }
+  var statusMessage by remember { mutableStateOf<String?>(null) }
+  var isError by remember { mutableStateOf(false) }
 
   Scaffold(
     topBar = {
@@ -529,17 +533,39 @@ fun ForgotPasswordScreen(
       modifier = Modifier
         .fillMaxSize()
         .padding(padding)
+        .verticalScroll(rememberScrollState())
+        .imePadding()
         .padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
       SurfaceCard(contentPadding = 20.dp) {
+        statusMessage?.let { msg ->
+          Surface(
+            color = if (isError) MaterialTheme.colorScheme.errorContainer else Amber50,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Text(
+              text = msg,
+              fontSize = 12.sp,
+              color = if (isError) MaterialTheme.colorScheme.onErrorContainer else Amber800,
+              modifier = Modifier.padding(12.dp)
+            )
+          }
+          Spacer(Modifier.height(12.dp))
+        }
+
         if (!stepTwo) {
           Text("Request a reset token", style = MaterialTheme.typography.titleMedium)
           Spacer(Modifier.height(10.dp))
           OutlinedTextField(
             value = email,
-            onValueChange = { email = it },
+            onValueChange = {
+              email = it
+              if (isError) statusMessage = null
+            },
             label = { Text("Account Email") },
+            placeholder = { Text("you@company.com") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             shape = RoundedCornerShape(14.dp),
@@ -548,20 +574,44 @@ fun ForgotPasswordScreen(
           Spacer(Modifier.height(14.dp))
           Button(
             onClick = {
-              if (email.isBlank()) return@Button
+              val trimmedEmail = email.trim()
+              if (trimmedEmail.isEmpty() || !trimmedEmail.contains("@")) {
+                isError = true
+                statusMessage = "Please enter a valid account email address."
+                onShowMessage(statusMessage!!)
+                return@Button
+              }
               loading = true
+              statusMessage = null
               scope.launch {
-                container.authRepository.forgotPassword(email)
+                container.authRepository.forgotPassword(trimmedEmail)
                   .onSuccess { res ->
                     loading = false
-                    previewToken = res.resetTokenPreview.orEmpty()
-                    if (previewToken.isNotEmpty()) tokenInput = previewToken
-                    stepTwo = true
-                    onShowMessage(res.message ?: "Reset instructions generated.")
+                    val token = res.resetTokenPreview.orEmpty().trim()
+                    previewToken = token
+                    if (token.isNotEmpty()) {
+                      tokenInput = token
+                      stepTwo = true
+                      isError = false
+                      statusMessage = res.message ?: "Reset token generated. Enter your new password below."
+                      onShowMessage(statusMessage!!)
+                    } else if (res.emailSent) {
+                      tokenInput = ""
+                      stepTwo = true
+                      isError = false
+                      statusMessage = res.message ?: "Password reset instructions have been sent to your email. Enter the token from your inbox below."
+                      onShowMessage(statusMessage!!)
+                    } else {
+                      isError = true
+                      statusMessage = "No reset token was returned for that email. Verify the email is registered, or enter a token manually below."
+                      onShowMessage(res.message ?: statusMessage!!)
+                    }
                   }
                   .onFailure { err ->
                     loading = false
-                    onShowMessage(err.message ?: "Could not process request.")
+                    isError = true
+                    statusMessage = err.message ?: "Could not process request."
+                    onShowMessage(statusMessage!!)
                   }
               }
             },
@@ -571,7 +621,13 @@ fun ForgotPasswordScreen(
           ) {
             Text(if (loading) "Sending..." else "Send Reset Token")
           }
-          TextButton(onClick = { stepTwo = true }, modifier = Modifier.align(Alignment.End)) {
+          TextButton(
+            onClick = {
+              statusMessage = null
+              stepTwo = true
+            },
+            modifier = Modifier.align(Alignment.End)
+          ) {
             Text("Already have a reset token?")
           }
         } else {
@@ -602,20 +658,33 @@ fun ForgotPasswordScreen(
             onValueChange = { newPassword = it },
             label = { Text("New Password (min 6 chars)") },
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = {
+              IconButton(onClick = { showPassword = !showPassword }) {
+                Icon(
+                  imageVector = if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                  contentDescription = if (showPassword) "Hide password" else "Show password"
+                )
+              }
+            },
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
           )
           Spacer(Modifier.height(14.dp))
           Button(
             onClick = {
-              if (tokenInput.isBlank() || newPassword.length < 6) {
-                onShowMessage("Enter token and new password (min 6 characters).")
+              val trimmedToken = tokenInput.trim()
+              if (trimmedToken.isEmpty() || newPassword.length < 6) {
+                isError = true
+                statusMessage = "Enter the reset token and a new password (min 6 characters)."
+                onShowMessage(statusMessage!!)
                 return@Button
               }
               loading = true
+              statusMessage = null
               scope.launch {
-                container.authRepository.resetPassword(tokenInput, newPassword)
+                container.authRepository.resetPassword(trimmedToken, newPassword)
                   .onSuccess { res ->
                     loading = false
                     onShowMessage(res.message ?: "Password updated!")
@@ -623,7 +692,9 @@ fun ForgotPasswordScreen(
                   }
                   .onFailure { err ->
                     loading = false
-                    onShowMessage(err.message ?: "Reset failed.")
+                    isError = true
+                    statusMessage = err.message ?: "Reset failed."
+                    onShowMessage(statusMessage!!)
                   }
               }
             },
@@ -632,6 +703,16 @@ fun ForgotPasswordScreen(
             modifier = Modifier.fillMaxWidth()
           ) {
             Text(if (loading) "Updating..." else "Update Password")
+          }
+          TextButton(
+            onClick = {
+              stepTwo = false
+              statusMessage = null
+              isError = false
+            },
+            modifier = Modifier.align(Alignment.End)
+          ) {
+            Text("Use a different email")
           }
         }
       }

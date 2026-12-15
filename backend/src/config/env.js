@@ -15,6 +15,16 @@ module.exports = {
     apiKey: process.env.CLOUDINARY_API_KEY || '',
     apiSecret: process.env.CLOUDINARY_API_SECRET || ''
   },
+  email: {
+    from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'no-reply@portmanteau.app',
+    smtpUrl: process.env.SMTP_URL || '',
+    smtpHost: process.env.SMTP_HOST || '',
+    smtpPort: parseInt(process.env.SMTP_PORT, 10) || 587,
+    smtpSecure: process.env.SMTP_SECURE === 'true',
+    smtpUser: process.env.SMTP_USER || '',
+    smtpPass: process.env.SMTP_PASS || '',
+    resendApiKey: process.env.RESEND_API_KEY || ''
+  },
   socialApis: {
     youtubeApiKey: process.env.YOUTUBE_API_KEY || '',
     instagramClientId: process.env.INSTAGRAM_CLIENT_ID || '',

@@ -86,6 +86,7 @@ data class MeResponse(
 @Serializable
 data class TokenActionResponse(
   val success: Boolean = false,
+  val emailSent: Boolean = false,
   val message: String? = null,
   val resetTokenPreview: String? = null,
   val emailVerificationPreviewToken: String? = null

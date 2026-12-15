@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object LoginRoute : NavKey
 @Serializable data object RegisterRoute : NavKey
-@Serializable data object ForgotPasswordRoute : NavKey
+@Serializable data class ForgotPasswordRoute(val initialEmail: String = "") : NavKey
 
 @Serializable data class MainTabsRoute(val initialTab: String = "feed") : NavKey
 

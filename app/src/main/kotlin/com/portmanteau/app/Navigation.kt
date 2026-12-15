@@ -40,7 +40,7 @@ fun MainNavigation(
   LaunchedEffect(isAuthenticated) {
     if (!isAuthenticated) {
       val currentTop = backStack.lastOrNull()
-      if (currentTop != LoginRoute && currentTop != RegisterRoute && currentTop != ForgotPasswordRoute) {
+      if (currentTop != LoginRoute && currentTop != RegisterRoute && currentTop !is ForgotPasswordRoute) {
         backStack.clear()
         backStack.add(LoginRoute)
       }
@@ -67,7 +67,7 @@ fun MainNavigation(
           container = container,
           onLoginSuccess = { resetToMain("feed") },
           onNavigateRegister = { backStack.add(RegisterRoute) },
-          onNavigateForgotPassword = { backStack.add(ForgotPasswordRoute) },
+          onNavigateForgotPassword = { email -> backStack.add(ForgotPasswordRoute(email)) },
           onShowMessage = onShowMessage
         )
       }
@@ -81,8 +81,9 @@ fun MainNavigation(
         )
       }
 
-      entry<ForgotPasswordRoute> {
+      entry<ForgotPasswordRoute> { key ->
         ForgotPasswordScreen(
+          initialEmail = key.initialEmail,
           container = container,
           onBack = { backStack.removeLastOrNull() },
           onShowMessage = onShowMessage
